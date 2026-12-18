@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Turbo Arena</title>
+<style>
+*{box-sizing:border-box;touch-action:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#fff;font-family:system-ui,Arial}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+#brand{position:absolute;top:12px;left:14px;font-weight:1000;letter-spacing:2px;color:#8ceaff;text-shadow:0 2px 12px #00bfff}
+#score{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:13px;align-items:center;padding:7px 17px;border-radius:16px;background:#061321d9;border:1px solid #ffffff44;font-weight:900}
+.num{font-size:25px;min-width:20px;text-align:center}#time{font-size:17px}
+#hint{position:absolute;top:57px;left:14px;font-size:11px;background:#061321a8;padding:7px 9px;border-radius:9px;color:#d5e7f7}
+#toast{position:absolute;top:28%;left:50%;transform:translate(-50%,-50%);font-size:clamp(25px,6vw,48px);font-weight:1000;text-shadow:0 4px 18px #000;white-space:nowrap}
+#pause{position:absolute;right:13px;top:12px;pointer-events:auto;border:1px solid #ffffff55;border-radius:10px;padding:8px 12px;background:#14334ddd;color:white;font-weight:800}
+#foot{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#c9d9e8;background:#061321b8;padding:5px 10px;border-radius:8px;white-space:nowrap}
+.pad{position:absolute;bottom:18px;width:150px;height:130px;pointer-events:none}
+#steer{left:12px}#acts{right:12px}
+.key{position:absolute;pointer-events:auto;border:1px solid #ffffff66;border-radius:50%;background:#123754dd;color:white;display:flex;align-items:center;justify-content:center;font-weight:900;user-select:none;box-shadow:0 4px 15px #0008}
+#left{width:60px;height:60px;left:0;bottom:14px}#right{width:60px;height:60px;left:70px;bottom:14px}
+#jump{width:57px;height:57px;right:76px;bottom:62px;background:#176abddd;font-size:11px}
+#boost{width:68px;height:68px;right:0;bottom:0;background:#df6819dd;font-size:11px}
+#brake{width:48px;height:48px;right:83px;bottom:0;background:#40566ddd;font-size:9px}
+#cover{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#06111eee,#0b2c43ee)}
+.panel{width:min(440px,100%);padding:24px;border-radius:22px;background:#0c2033;border:1px solid #ffffff38;text-align:center;box-shadow:0 18px 60px #0009}
+.panel h1{margin:0;color:#8ceaff;letter-spacing:2px;font-size:30px}.panel p{font-size:14px;line-height:1.5;color:#d4e4f2}
+button.action{border:0;border-radius:13px;padding:13px 19px;margin:5px;background:linear-gradient(135deg,#00a9d6,#2466d7);color:#fff;font-weight:900;font-size:15px}
+button.alt{background:#2a465f}.small{font-size:11px!important;color:#91a9bd!important}
+@media(min-width:800px){.pad{opacity:.72}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div id="brand">TURBO ARENA</div>
+ <div id="score"><span class="num" id="bscore" style="color:#65caff">0</span><span>—</span><span id="time">03:00</span><span>—</span><span class="num" id="oscore" style="color:#ffad70">0</span></div>
+ <div id="hint">WASD / oklar: sürüş · Boşluk: zıpla · Shift: nitro · R: sıfırla</div>
+ <button id="pause">DURAKLAT</button><div id="toast"></div><div id="signedBadge" style="position:absolute;right:12px;top:58px;font-size:11px;background:#061321c9;padding:6px 9px;border-radius:9px;display:none"></div>
+ <div id="foot">Mavi: Sen · Turuncu: Botlar · Çevrimdışı prototip</div>
+ <div class="pad" id="steer"><div class="key" id="left">◀</div><div class="key" id="right">▶</div></div>
+ <div class="pad" id="acts"><div class="key" id="jump">ZIPLA</div><div class="key" id="boost">NİTRO</div><div class="key" id="brake">FREN</div></div>
+</div>
+<div id="cover"><div class="panel"><h1>TURBO ARENA</h1><p>3D araba futbolu prototipi<br>Topa vur, nitro kullan ve gol at!<br><b>Mobil:</b> ekrandaki tuşlar<br><b>Bilgisayar:</b> WASD / oklar, Space, Shift</p><div id="accountBox" style="margin:14px 0;padding:12px;border:1px solid #ffffff30;border-radius:14px;background:#071827">
+ <div style="font-weight:900;color:#8ceaff;margin-bottom:8px">OYUNCU HESABI</div>
+ <input id="email" type="email" autocomplete="email" placeholder="E-posta" style="width:100%;padding:11px;margin:4px 0;border-radius:9px;border:1px solid #789;background:#102b40;color:white;box-sizing:border-box">
+ <input id="password" type="password" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)" style="width:100%;padding:11px;margin:4px 0;border-radius:9px;border:1px solid #789;background:#102b40;color:white;box-sizing:border-box">
+ <input id="username" type="text" maxlength="20" placeholder="Oyuncu adı (kayıt olurken)" style="width:100%;padding:11px;margin:4px 0;border-radius:9px;border:1px solid #789;background:#102b40;color:white;box-sizing:border-box">
+ <button class="action" id="emailRegister" style="font-size:13px;padding:10px">E-POSTA İLE KAYIT OL</button>
+ <button class="action alt" id="emailLogin" style="font-size:13px;padding:10px">GİRİŞ YAP</button>
+ <button class="action" id="googleLogin" style="font-size:13px;padding:10px">GOOGLE İLE GİRİŞ</button>
+ <button class="action alt" id="logout" style="font-size:13px;padding:10px;display:none">ÇIKIŞ YAP</button>
+ <div id="authStatus" class="small" style="min-height:18px;margin-top:6px">Hesap açmadan da çevrimdışı bot maçı oynayabilirsin.</div>
+ </div>
+ <button class="action" id="start">MAÇA BAŞLA</button><button class="action alt" id="sound">SES: AÇIK</button><p class="small">Bu sürüm bot maçını yerel olarak oynatır. Hesap ve gerçek online maç henüz bağlı değil.</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('cover').querySelector('p').textContent='3D motor yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x071522);scene.fog=new THREE.Fog(0x071522,45,100);
+const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.insertBefore(renderer.domElement,document.body.firstChild);
+scene.add(new THREE.HemisphereLight(0xbce7ff,0x203326,1.6));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.6,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const green=mat(0x16794e),green2=mat(0x1a8655),white=mat(0xeaf6ff),blue=mat(0x079de8,.28,.35),orange=mat(0xf07829,.3,.3),glass=mat(0x17354d,.2,.25),rubber=mat(0x080d13),metal=mat(0x526b7d,.4,.55);
+function mesh(geo,ma,x,y,z,parent=scene){const o=new THREE.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+mesh(new THREE.PlaneGeometry(64,42),green,0,-.16,0).rotation.x=-Math.PI/2;
+for(let i=0;i<10;i++){let s=mesh(new THREE.PlaneGeometry(3.2,42),i%2?green:green2,-28.8+i*6.4,-.15,0);s.rotation.x=-Math.PI/2;}
+function block(w,h,d,ma,x,y,z){return mesh(new THREE.BoxGeometry(w,h,d),ma,x,y,z)}
+block(64,2,.6,metal,0,1,-20.8);block(64,2,.6,metal,0,1,20.8);block(.6,2,40,metal,-32,1,0);block(.6,2,40,metal,32,1,0);
+function fieldLine(x,z,w,d){let o=block(w,.035,d,white,x,.02,z);o.castShadow=false}
+fieldLine(0,0,.13,39);fieldLine(0,0,61,.13);
+let circle=mesh(new THREE.RingGeometry(4.1,4.22,64),white,0,.025,0);circle.rotation.x=-Math.PI/2;circle.castShadow=false;
+for(const [z,c] of [[-20,0x19bfff],[20,0xff8b35]]){const gm=mat(c,.35,.3);block(10,.35,.45,gm,0,4,z);block(.4,4,.45,gm,-5,2,z);block(.4,4,.45,gm,5,2,z);block(10,3,.25,mat(0x263d52,.9),0,2,z);}
+for(const x of [-26,26])for(const z of [-15,15]){mesh(new THREE.CylinderGeometry(.16,.25,11,8),metal,x,5.5,z);let l=new THREE.PointLight(0x9edcff,18,32);l.position.set(x,11,z);scene.add(l);}
+function car(color,x,z,angle){let g=new THREE.Group();scene.add(g);
+ mesh(new THREE.BoxGeometry(2.05,.62,3.25),color,0,.72,0,g);
+ mesh(new THREE.BoxGeometry(1.45,.62,1.48),glass,0,1.28,-.15,g);
+ mesh(new THREE.BoxGeometry(1.7,.15,.75),color,0,1.04,1.05,g);
+ for(let sx of [-1,1])for(let sz of [-1,1]){let w=mesh(new THREE.CylinderGeometry(.36,.36,.24,16),rubber,sx*1.05,.45,sz*1.02,g);w.rotation.z=Math.PI/2;}
+ mesh(new THREE.BoxGeometry(1.25,.12,.08),white,0,.72,1.64,g);
+ g.position.set(x,0,z);g.rotation.y=angle;return {g,v:new THREE.Vector3(),yaw:angle,boost:100,jump:0,onGround:true,team:color===blue?0:1};
+}
+const player=car(blue,0,11,Math.PI),bots=[car(orange,-5,-10,0),car(orange,5,-10,0)];
+const ball=mesh(new THREE.SphereGeometry(1.48,28,20),mat(0xf5f7fa,.28,.12),0,1.55,0);const bv=new THREE.Vector3();
+for(let i=0;i<18;i++){let a=i*Math.PI*2/18;let p=mesh(new THREE.BoxGeometry(.2,.2,.2),metal,Math.cos(a)*1.45,1.55+Math.sin(a)*1.45,0,ball);}
+const key={},touch={left:false,right:false,boost:false,jump:false,brake:false};let active=false,paused=false,seconds=180,bs=0,os=0,sound=true,ctx=null,toastUntil=0;
+function tone(f=220,d=.09,type='sine',vol=.035){if(!sound)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;o.connect(g);g.connect(ctx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.stop(ctx.currentTime+d);}catch(e){}}
+function say(t){$('toast').textContent=t;toastUntil=performance.now()+1500;}
+function reset(){player.g.position.set(0,0,11);player.g.rotation.y=Math.PI;player.v.set(0,0,0);player.yaw=Math.PI;player.jump=0;player.onGround=true;bots.forEach((b,i)=>{b.g.position.set(i?5:-5,0,-10);b.g.rotation.y=0;b.v.set(0,0,0)});ball.position.set(0,1.55,0);bv.set(0,0,0);}
+function score(team){if(team===0){bs++;$('bscore').textContent=bs;say('GOOOL!');tone(660,.25,'triangle',.07);tone(880,.3,'triangle',.05);}else{os++;$('oscore').textContent=os;say('Rakip gol attı!');tone(150,.3,'sawtooth',.04);}reset();}
+function bind(id,prop){const el=$(id);const down=e=>{e.preventDefault();touch[prop]=true;};const up=e=>{e.preventDefault();touch[prop]=false;};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,up));}
+bind('left','left');bind('right','right');bind('boost','boost');bind('jump','jump');bind('brake','brake');
+addEventListener('keydown',e=>{key[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')reset();});
+addEventListener('keyup',e=>key[e.code]=false);
+function drive(c,forward,turn,boosting,braking,dt){let speed=c.v.length();c.yaw+=turn*(1.8+Math.min(speed,12)*.07)*dt*(forward<0?-.65:1);c.g.rotation.y=c.yaw;
+let dir=new THREE.Vector3(Math.sin(c.yaw),0,Math.cos(c.yaw));let accel=forward*(boosting&&c.boost>0?24:13);if(boosting&&forward>0&&c.boost>0)c.boost=Math.max(0,c.boost-27*dt);else c.boost=Math.min(100,c.boost+9*dt);
+c.v.addScaledVector(dir,accel*dt);if(braking)c.v.multiplyScalar(Math.max(0,1-3.4*dt));c.v.multiplyScalar(Math.max(0,1-(forward===0?.85:.28)*dt));
+let max=boosting?22:13;if(c.v.length()>max)c.v.setLength(max);c.g.position.x+=c.v.x*dt;c.g.position.z+=c.v.z*dt;
+c.g.position.x=THREE.MathUtils.clamp(c.g.position.x,-29,29);c.g.position.z=THREE.MathUtils.clamp(c.g.position.z,-18.8,18.8);
+if(c.jump>0){c.g.position.y+=c.jump*dt;c.jump-=18*dt;if(c.g.position.y<=0){c.g.position.y=0;c.jump=0;c.onGround=true;}}
+}
+function hitBall(c){let p=new THREE.Vector3(c.g.position.x,0,c.g.position.z),q=new THREE.Vector3(ball.position.x,0,ball.position.z),d=q.sub(p);let dist=d.length();if(dist<2.9){if(dist<.01)d.set(0,0,1);d.normalize();let strength=9+(c.v.length()*1.15);bv.x+=d.x*strength*.13+c.v.x*.17;bv.z+=d.z*strength*.13+c.v.z*.17;bv.y=Math.max(bv.y,2.2+(c.g.position.y>0?3:0));tone(105,.045,'square',.025);}}
+function botThink(b,dt){let target=new THREE.Vector3(ball.position.x,0,ball.position.z);let dx=target.x-b.g.position.x,dz=target.z-b.g.position.z;let desired=Math.atan2(dx,dz);let diff=Math.atan2(Math.sin(desired-b.yaw),Math.cos(desired-b.yaw));let turn=THREE.MathUtils.clamp(diff*2.2,-1,1);drive(b,1,turn,false,false,dt);hitBall(b);}
+function collideBall(){ball.position.x+=bv.x*.016;ball.position.z+=bv.z*.016;ball.position.y+=bv.y*.016;bv.y-=9.8*.016;if(ball.position.y<1.48){ball.position.y=1.48;bv.y=Math.abs(bv.y)*.48;if(Math.abs(bv.y)<.7)bv.y=0;}bv.multiplyScalar(.992);
+if(ball.position.x<-30||ball.position.x>30){ball.position.x=THREE.MathUtils.clamp(ball.position.x,-30,30);bv.x*=-.65;}
+if(ball.position.z<-19.5){if(Math.abs(ball.position.x)<5.2)score(0);else{ball.position.z=-19.5;bv.z=Math.abs(bv.z)*.7;}}
+if(ball.position.z>19.5){if(Math.abs(ball.position.x)<5.2)score(1);else{ball.position.z=19.5;bv.z=-Math.abs(bv.z)*.7;}}
+}
+function update(dt){if(!active||paused)return;
+let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0),t=(key.KeyA||key.ArrowLeft?1:0)-(key.KeyD||key.ArrowRight?1:0);
+if(touch.left||touch.right)t=(touch.left?1:0)-(touch.right?1:0);
+if(f===0)f=0;let boost=key.ShiftLeft||key.ShiftRight||touch.boost,jump=key.Space||touch.jump,brake=key.KeyX||touch.brake;
+drive(player,f,t,boost,brake,dt);
+if(jump&&player.onGround){player.jump=8;player.onGround=false;tone(330,.08,'triangle');}
+hitBall(player);bots.forEach(b=>botThink(b,dt));collideBall();
+for(let c of [player,...bots]){let dx=ball.position.x-c.g.position.x,dz=ball.position.z-c.g.position.z,dist=Math.hypot(dx,dz);if(dist<2.7&&dist>.01){let n=2.7-dist;c.g.position.x-=dx/dist*n*.5;c.g.position.z-=dz/dist*n*.5;}}
+seconds-=dt;if(seconds<=0){seconds=0;active=false;say(bs>os?'MAÇI KAZANDIN!':bs<os?'MAÇ BİTTİ':'BERABERE');$('cover').style.display='flex';$('cover').querySelector('h1').textContent='MAÇ BİTTİ';$('cover').querySelector('p').innerHTML=`Skor: <b>${bs} — ${os}</b><br>Yeniden oynamak için başla.`;reset();}
+$('time').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+}
+function frame(now){let dt=Math.min((now-(frame.last||now))/1000,.035);frame.last=now;update(dt);
+let target=new THREE.Vector3(player.g.position.x,0,player.g.position.z);let back=new THREE.Vector3(Math.sin(player.yaw)*-10,6.5,Math.cos(player.yaw)*-10);camera.position.lerp(target.clone().add(back),.09);camera.lookAt(player.g.position.x,1.2,player.g.position.z+Math.cos(player.yaw)*3);
+renderer.render(scene,camera);if(performance.now()>toastUntil)$('toast').textContent='';requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+$('start').onclick=()=>{bs=0;os=0;seconds=180;$('bscore').textContent='0';$('oscore').textContent='0';$('time').textContent='03:00';$('cover').style.display='none';active=true;paused=false;reset();tone(440,.1);};
+$('sound').onclick=()=>{sound=!sound;$('sound').textContent='SES: '+(sound?'AÇIK':'KAPALI');if(sound)tone(520,.1);};
+$('pause').onclick=()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'DEVAM':'DURAKLAT';say(paused?'DURAKLATILDI':'DEVAM');};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBXCJtWEH_7l2cHbe5SXCwQuOWyVeq1ph0",
+  authDomain: "turbo-arena-468cd.firebaseapp.com",
+  projectId: "turbo-arena-468cd",
+  storageBucket: "turbo-arena-468cd.firebasestorage.app",
+  messagingSenderId: "479953384030",
+  appId: "1:479953384030:web:b2f3257944cd78d233bacf",
+  measurementId: "G-PFFHJFBWQY"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+const status = (message, error=false) => {
+  const el = $("authStatus");
+  if (el) {
+    el.textContent = message;
+    el.style.color = error ? "#ff9a9a" : "#a9e7bd";
+  }
+};
+
+async function ensurePlayerDocument(user) {
+  const ref = doc(db, "users", user.uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) {
+    const suggestedName = (user.displayName || $("username")?.value || "Oyuncu")
+      .trim().slice(0, 20) || "Oyuncu";
+    await setDoc(ref, {
+      username: suggestedName,
+      coins: 0,
+      wins: 0,
+      losses: 0
+    });
+  }
+  const latest = await getDoc(ref);
+  return latest.data()?.username || "Oyuncu";
+}
+
+function showSignedIn(user, username) {
+  $("authStatus").textContent = "Giriş yapıldı: " + username;
+  $("authStatus").style.color = "#a9e7bd";
+  $("emailRegister").style.display = "none";
+  $("emailLogin").style.display = "none";
+  $("googleLogin").style.display = "none";
+  $("logout").style.display = "inline-block";
+  $("signedBadge").textContent = "👤 " + username;
+  $("signedBadge").style.display = "block";
+  $("username").style.display = "none";
+  $("email").style.display = "none";
+  $("password").style.display = "none";
+}
+
+async function finishSignIn(user) {
+  const username = await ensurePlayerDocument(user);
+  showSignedIn(user, username);
+}
+
+$("emailRegister").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const username = $("username").value.trim();
+  if (!email || password.length < 6 || !username || username.length > 20) {
+    status("E-posta, en az 6 karakterli şifre ve 1–20 karakterlik oyuncu adı gir.", true);
+    return;
+  }
+  try {
+    const result = await createUserWithEmailAndPassword(auth, email, password);
+    const ref = doc(db, "users", result.user.uid);
+    await setDoc(ref, { username, coins: 0, wins: 0, losses: 0 });
+    showSignedIn(result.user, username);
+  } catch (e) {
+    status("Kayıt hatası: " + (e.code || e.message), true);
+  }
+});
+
+$("emailLogin").addEventListener("click", async () => {
+  try {
+    const result = await signInWithEmailAndPassword(
+      auth, $("email").value.trim(), $("password").value
+    );
+    await finishSignIn(result.user);
+  } catch (e) {
+    status("Giriş hatası: " + (e.code || e.message), true);
+  }
+});
+
+$("googleLogin").addEventListener("click", async () => {
+  try {
+    const provider = new GoogleAuthProvider();
+    const result = await signInWithPopup(auth, provider);
+    await finishSignIn(result.user);
+  } catch (e) {
+    status("Google giriş hatası: " + (e.code || e.message) +
+      ". Uygulamayı Firebase Hosting gibi yetkili bir web adresinde açman gerekebilir.", true);
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+    $("authStatus").textContent = "Çıkış yapıldı. Çevrimdışı maça devam edebilirsin.";
+    $("authStatus").style.color = "#d4e4f2";
+    $("emailRegister").style.display = "inline-block";
+    $("emailLogin").style.display = "inline-block";
+    $("googleLogin").style.display = "inline-block";
+    $("logout").style.display = "none";
+    $("signedBadge").style.display = "none";
+    $("username").style.display = "block";
+    $("email").style.display = "block";
+    $("password").style.display = "block";
+  } catch (e) {
+    status("Çıkış hatası: " + (e.code || e.message), true);
+  }
+});
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) return;
+  try {
+    await finishSignIn(user);
+  } catch (e) {
+    status("Hesap bulundu fakat oyuncu verisi okunamadı: " + (e.code || e.message), true);
+  }
+});
+</script>
+
+</body></html>
